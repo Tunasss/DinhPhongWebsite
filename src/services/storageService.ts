@@ -43,7 +43,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   geminiApiKey: getActiveGeminiApiKey(),
   organizeByCategory: true, // MẶC ĐỊNH LUÔN GOM NHÓM THEO DÒNG MÁY
   showImportPrice: true,
-  shopName: 'Đình Phong Apple',
+  shopName: 'MacRenew',
 };
 
 /**
@@ -132,9 +132,15 @@ export function loadSettings(): AppSettings {
       if (gasUrl.includes('AKfycbyv0wCg')) {
         gasUrl = USER_GAS_WEB_APP_URL;
       }
-      return {
+      const rawShopName = typeof parsed.shopName === 'string' ? parsed.shopName.trim() : '';
+      const migratedShopName =
+        !rawShopName || /đình\s*phong|dinh\s*phong/i.test(rawShopName)
+          ? 'MacRenew'
+          : rawShopName;
+      const resolvedSettings: AppSettings = {
         ...DEFAULT_SETTINGS,
         ...parsed,
+        shopName: migratedShopName,
         gasWebAppUrl: gasUrl,
         geminiApiKey: getActiveGeminiApiKey(parsed.geminiApiKey),
         organizeByCategory:
@@ -143,6 +149,10 @@ export function loadSettings(): AppSettings {
           parsed.driveRootFolderId || SHOP_DRIVE_ROOT_FOLDER_ID
         ),
       };
+      if (migratedShopName !== rawShopName) {
+        saveSettings(resolvedSettings);
+      }
+      return resolvedSettings;
     }
 
     const raw =
@@ -160,9 +170,15 @@ export function loadSettings(): AppSettings {
     if (gasUrl.includes('AKfycbyv0wCg')) {
       gasUrl = USER_GAS_WEB_APP_URL;
     }
+    const rawShopName = typeof parsed.shopName === 'string' ? parsed.shopName.trim() : '';
+    const migratedShopName =
+      !rawShopName || /đình\s*phong|dinh\s*phong/i.test(rawShopName)
+        ? 'MacRenew'
+        : rawShopName;
     const settings: AppSettings = {
       ...DEFAULT_SETTINGS,
       ...parsed,
+      shopName: migratedShopName,
       gasWebAppUrl: gasUrl,
       organizeByCategory: true, // MẶC ĐỊNH BẬT GOM NHÓM THEO YÊU CẦU
       driveRootFolderId: normalizeDriveFolderId(
@@ -778,7 +794,7 @@ export function exportDevicesToCsv(devices: AppleDevice[]): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `DinhPhong_DuLieuTho_KhoMay_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `MacRenew_DuLieuTho_KhoMay_${new Date().toISOString().slice(0, 10)}.csv`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

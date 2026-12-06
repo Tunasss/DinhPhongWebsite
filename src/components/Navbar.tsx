@@ -129,7 +129,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <div className="w-full h-full bg-slate-50 dark:bg-slate-950 rounded-[7px] sm:rounded-[14px] flex items-center justify-center overflow-hidden p-0.5">
                 <img
                   src="/dp-logo.png"
-                  alt="Đình Phong Apple"
+                  alt="MacRenew"
                   className="w-full h-full object-contain"
                   onError={(e) => {
                     (e.target as HTMLElement).style.display = 'none';
@@ -139,7 +139,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
             <div className="shrink-0 flex items-center gap-1.5">
               <h1 className="font-black text-xs sm:text-base md:text-lg tracking-tight text-slate-900 dark:text-white whitespace-nowrap">
-                {settings.shopName || 'Đình Phong Apple'}
+                {settings.shopName || 'MacRenew'}
               </h1>
               {/* Nút Cloud chỉ hiển thị từ màn hình sm trở lên để nhường trọn không gian cho tên shop trên mobile */}
               <button

@@ -1,7 +1,7 @@
 {
-  "name": "Đình Phong Apple — Quản Lý Kho MacBook & iPad",
-  "short_name": "Đình Phong Apple",
-  "description": "Hệ thống quản lý kho máy MacBook, iPad và phụ kiện Đình Phong Apple",
+  "name": "MacRenew — Quản Lý Kho MacBook & iPad",
+  "short_name": "MacRenew",
+  "description": "Hệ thống quản lý kho máy MacBook, iPad và phụ kiện MacRenew",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0f172a",

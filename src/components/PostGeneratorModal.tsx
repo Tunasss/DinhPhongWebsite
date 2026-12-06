@@ -53,7 +53,7 @@ function formatVND(amount: number): string {
 }
 
 /**
- * Định dạng tiêu đề máy chuẩn xác theo form Facebook Đình Phong Store:
+ * Định dạng tiêu đề máy chuẩn xác theo form Facebook MacRenew:
  * - MacBook: MacBook Air M4 13” – 16GB / 256GB – Sky Blue
  * - iPad: iPad Air M3 11” – 128GB – Starlight (Không ghi RAM, không N/A)
  */
@@ -214,7 +214,7 @@ function formatWarranty(d: AppleDevice): string {
 }
 
 /**
- * Footer cố định theo mẫu quy định của Đình Phong Store:
+ * Footer cố định theo mẫu quy định của MacRenew:
  */
 const DEFAULT_POST_FOOTER = `Máy full zin – Không MDM, không iCloud.
 🛡️ BH shop 6 tháng – Bao test 30 ngày.
@@ -266,7 +266,7 @@ function generateDynamicHashtags(selectedDevices: AppleDevice[]): string {
     }
   });
 
-  tags.add('#DinhPhongStore');
+  tags.add('#MacRenew');
   tags.add('#SinhVien');
 
   return Array.from(tags).join(' ');
@@ -772,7 +772,7 @@ export const PostGeneratorModal: React.FC<PostGeneratorModalProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `BaiDang_DinhPhongStore_${new Date()
+    a.download = `BaiDang_MacRenew_${new Date()
       .toISOString()
       .slice(0, 10)}.txt`;
     a.click();
@@ -792,7 +792,7 @@ export const PostGeneratorModal: React.FC<PostGeneratorModalProps> = ({
             <div>
               <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/20 text-blue-100 text-[10px] font-bold mb-0.5">
                 <Sparkles className="w-3 h-3 text-cyan-300" />
-                <span>Form Chuẩn Đình Phong Store</span>
+                <span>Form Chuẩn MacRenew</span>
               </div>
               <h2 className="text-sm sm:text-base font-black tracking-tight leading-snug">
                 Tạo List Máy Đăng Bài Facebook
