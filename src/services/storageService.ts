@@ -1,4 +1,12 @@
-import { AppleDevice, AppSettings, DeviceImage, DeviceStatus } from '../types';
+import {
+  AppleDevice,
+  AppSettings,
+  ChipFamily,
+  DeviceCategory,
+  DeviceImage,
+  DeviceStatus,
+  ProductLine,
+} from '../types';
 import {
   INITIAL_MOCK_DEVICES,
   SHOP_DRIVE_ROOT_FOLDER_ID,
@@ -367,16 +375,33 @@ export function parseDevicesFromSheetCsv(csvText: string): AppleDevice[] {
         ? `Pin ${cap}%${hasCycle && cycle !== undefined ? ` • ${cycle} lần sạc` : ''}`
         : '';
 
+    const rawProductLine = (obj.productLine || '').trim();
+    const inferredDeviceType: DeviceCategory =
+      (obj.deviceType as DeviceCategory) ||
+      (rawProductLine.startsWith('iPhone')
+        ? 'iPhone'
+        : rawProductLine.startsWith('iPad')
+        ? 'iPad'
+        : 'MacBook');
+    const isIPhoneOrIPad = inferredDeviceType === 'iPhone' || inferredDeviceType === 'iPad';
+    const defaultChip: ChipFamily = inferredDeviceType === 'iPhone' ? 'A15 Bionic' : 'M1';
+    const defaultProductLine: ProductLine =
+      inferredDeviceType === 'iPhone'
+        ? 'iPhone 14 Plus'
+        : inferredDeviceType === 'iPad'
+        ? 'iPad Gen'
+        : 'MacBook Air';
+
     return {
       id: obj.id || `dev-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       serial: obj.serial || '',
       title: obj.title || '',
-      deviceType: (obj.deviceType as any) || 'MacBook',
-      productLine: (obj.productLine as any) || 'MacBook Air',
-      chip: obj.chip || 'M1',
-      ram: obj.ram || '8GB',
-      storage: obj.storage || '256GB',
-      screenSize: obj.screenSize || '13 inch',
+      deviceType: inferredDeviceType,
+      productLine: (rawProductLine as ProductLine) || defaultProductLine,
+      chip: (obj.chip as ChipFamily) || defaultChip,
+      ram: obj.ram || (isIPhoneOrIPad ? 'N/A' : '8GB'),
+      storage: obj.storage || (inferredDeviceType === 'iPhone' ? '128GB' : '256GB'),
+      screenSize: obj.screenSize || (inferredDeviceType === 'iPhone' ? '6.1 inch' : '13 inch'),
       color: obj.color || '',
       hasBatteryCapacity: hasBattery,
       batteryCapacityPercent: cap,

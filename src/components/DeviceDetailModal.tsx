@@ -14,6 +14,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { AppleDevice, DeviceStatus } from '../types';
+import { getIPhoneColorOption, isIPhoneProductLine } from '../data/iphoneCatalog';
 import {
   buildDeviceShareText,
   downloadAllDeviceImages,
@@ -62,6 +63,21 @@ export const DeviceDetailModal: React.FC<DeviceDetailModalProps> = ({
 
   const currentImg = device.images?.[selectedImageIdx] || device.images?.[0];
   const driveLink = device.driveFolderUrl || SHOP_DRIVE_ROOT_FOLDER_URL;
+  const isIPhone =
+    device.deviceType === 'iPhone' || isIPhoneProductLine(device.productLine);
+  const hideRam =
+    device.deviceType === 'iPad' ||
+    isIPhone ||
+    !device.ram ||
+    device.ram.trim().toUpperCase() === 'N/A';
+  const iphoneColorOption = isIPhone
+    ? getIPhoneColorOption(device.productLine, device.color)
+    : undefined;
+  const isBatteryDegraded =
+    isIPhone &&
+    device.hasBatteryCapacity &&
+    device.batteryCapacityPercent !== undefined &&
+    device.batteryCapacityPercent < 80;
 
   // Tải trước ảnh vào RAM ngay khi mở chi tiết máy để sẵn sàng cho lệnh lưu 1 chạm (0ms delay)
   useEffect(() => {
@@ -111,6 +127,12 @@ export const DeviceDetailModal: React.FC<DeviceDetailModalProps> = ({
             <span className="px-2.5 py-1 rounded-lg bg-blue-600 font-mono text-xs font-bold tracking-wider shrink-0 text-white">
               {device.serial}
             </span>
+            {isIPhone && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-300 text-[11px] font-bold shrink-0">
+                <Smartphone className="w-3.5 h-3.5" />
+                iPhone
+              </span>
+            )}
             <h2 className="font-bold text-sm sm:text-base truncate">{device.title}</h2>
           </div>
 
@@ -161,7 +183,13 @@ export const DeviceDetailModal: React.FC<DeviceDetailModalProps> = ({
 
               {currentImg?.isSpecImage && (
                 <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-indigo-600/90 text-white text-xs font-semibold shadow-sm">
-                  Ảnh chụp thông tin máy {currentImg.specSlot ? `#${currentImg.specSlot}` : ''}
+                  {isIPhone
+                    ? currentImg.specSlot === 1
+                      ? 'Ảnh Giới thiệu (About)'
+                      : currentImg.specSlot === 2
+                      ? 'Ảnh Tình trạng Pin'
+                      : 'Ảnh thông số iPhone'
+                    : `Ảnh chụp thông tin máy ${currentImg.specSlot ? `#${currentImg.specSlot}` : ''}`}
                 </span>
               )}
             </div>
@@ -270,12 +298,21 @@ export const DeviceDetailModal: React.FC<DeviceDetailModalProps> = ({
 
             {/* Thông số kỹ thuật */}
             <div className="bg-white dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700 p-3.5 space-y-2 text-xs">
-              <div className="font-bold text-slate-800 dark:text-slate-100 text-sm pb-1 border-b border-slate-100 dark:border-slate-700">
-                {device.deviceType === 'Khác' ? 'Thông tin phụ kiện & Bảo hành' : 'Thông số phân loại máy, Pin & Bảo hành'}
+              <div className="font-bold text-slate-800 dark:text-slate-100 text-sm pb-1 border-b border-slate-100 dark:border-slate-700 flex items-center gap-1.5">
+                {isIPhone && <Smartphone className="w-4 h-4 text-sky-600 dark:text-sky-400" />}
+                <span>
+                  {device.deviceType === 'Khác'
+                    ? 'Thông tin phụ kiện & Bảo hành'
+                    : isIPhone
+                    ? 'Thông số iPhone, Pin & Bảo hành'
+                    : 'Thông số phân loại máy, Pin & Bảo hành'}
+                </span>
               </div>
               <div className="grid grid-cols-2 gap-y-2.5 gap-x-4">
                 <div>
-                  <span className="text-slate-500 dark:text-slate-400">Hạng mục:</span>{' '}
+                  <span className="text-slate-500 dark:text-slate-400">
+                    {isIPhone ? 'Dòng máy:' : 'Hạng mục:'}
+                  </span>{' '}
                   <span className="font-semibold text-slate-800 dark:text-slate-200">{device.productLine}</span>
                 </div>
                 {device.deviceType !== 'Khác' && (
@@ -286,14 +323,14 @@ export const DeviceDetailModal: React.FC<DeviceDetailModalProps> = ({
                     </div>
                     <div>
                       <span className="text-slate-500 dark:text-slate-400">
-                        {device.deviceType === 'iPad' || !device.ram || device.ram === 'N/A'
-                          ? 'Dung lượng ổ đĩa:'
+                        {hideRam
+                          ? isIPhone
+                            ? 'Dung lượng:'
+                            : 'Dung lượng ổ đĩa:'
                           : 'RAM / Ổ đĩa:'}
                       </span>{' '}
                       <span className="font-semibold text-slate-800 dark:text-slate-200">
-                        {device.deviceType === 'iPad' || !device.ram || device.ram === 'N/A'
-                          ? device.storage
-                          : `${device.ram} / ${device.storage}`}
+                        {hideRam ? device.storage : `${device.ram} / ${device.storage}`}
                       </span>
                     </div>
                     <div>
@@ -302,8 +339,14 @@ export const DeviceDetailModal: React.FC<DeviceDetailModalProps> = ({
                     </div>
                   </>
                 )}
-                <div>
-                  <span className="text-slate-500 dark:text-slate-400">Màu sắc:</span>{' '}
+                <div className="flex items-center gap-1 flex-wrap">
+                  <span className="text-slate-500 dark:text-slate-400">Màu sắc:</span>
+                  {iphoneColorOption && (
+                    <span
+                      className="w-2.5 h-2.5 rounded-full border border-slate-400/50 shrink-0"
+                      style={{ backgroundColor: iphoneColorOption.hex }}
+                    />
+                  )}
                   <span className="font-semibold text-slate-800 dark:text-slate-200">{device.color}</span>
                 </div>
                 <div>
@@ -321,20 +364,28 @@ export const DeviceDetailModal: React.FC<DeviceDetailModalProps> = ({
                   <>
                     <div>
                       <span className="text-slate-500 dark:text-slate-400">Dung lượng Pin:</span>{' '}
-                      <span className="font-bold text-emerald-700 dark:text-emerald-400">
+                      <span
+                        className={`font-bold ${
+                          isBatteryDegraded
+                            ? 'text-amber-600 dark:text-amber-400'
+                            : 'text-emerald-700 dark:text-emerald-400'
+                        }`}
+                      >
                         {device.hasBatteryCapacity && device.batteryCapacityPercent !== undefined
                           ? `${device.batteryCapacityPercent}%`
                           : 'Không hiển thị'}
                       </span>
                     </div>
-                    <div>
-                      <span className="text-slate-500 dark:text-slate-400">Số lần sạc:</span>{' '}
-                      <span className="font-bold text-teal-700 dark:text-teal-400">
-                        {device.hasBatteryCycle && device.batteryCycleCount !== undefined
-                          ? `${device.batteryCycleCount} lần (Chu kỳ)`
-                          : 'Không hiển thị'}
-                      </span>
-                    </div>
+                    {(!isIPhone || (device.hasBatteryCycle && device.batteryCycleCount !== undefined)) && (
+                      <div>
+                        <span className="text-slate-500 dark:text-slate-400">Số lần sạc:</span>{' '}
+                        <span className="font-bold text-teal-700 dark:text-teal-400">
+                          {device.hasBatteryCycle && device.batteryCycleCount !== undefined
+                            ? `${device.batteryCycleCount} lần (Chu kỳ)`
+                            : 'Không hiển thị'}
+                        </span>
+                      </div>
+                    )}
                   </>
                 )}
               </div>

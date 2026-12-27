@@ -15,8 +15,10 @@ import {
   ChevronLeft,
   ChevronRight,
   Keyboard,
+  Smartphone,
 } from 'lucide-react';
 import { AppleDevice } from '../types';
+import { getIPhoneColorOption, isIPhoneProductLine } from '../data/iphoneCatalog';
 import {
   buildDeviceShareText,
   downloadAllDeviceImages,
@@ -108,6 +110,21 @@ export const DeviceCard: React.FC<DeviceCardProps> = ({
 
   const profit = (Number(device.salePrice) || 0) - (Number(device.importPrice) || 0);
   const driveHref = device.driveFolderUrl || SHOP_DRIVE_ROOT_FOLDER_URL;
+  const isIPhone =
+    device.deviceType === 'iPhone' || isIPhoneProductLine(device.productLine);
+  const hideRam =
+    device.deviceType === 'iPad' ||
+    isIPhone ||
+    !device.ram ||
+    device.ram.trim().toUpperCase() === 'N/A';
+  const iphoneColorOption = isIPhone
+    ? getIPhoneColorOption(device.productLine, device.color)
+    : undefined;
+  const isBatteryDegraded =
+    isIPhone &&
+    device.hasBatteryCapacity &&
+    device.batteryCapacityPercent !== undefined &&
+    device.batteryCapacityPercent < 80;
 
   return (
     <article
@@ -133,7 +150,14 @@ export const DeviceCard: React.FC<DeviceCardProps> = ({
             >
               {statusBadge.label}
             </span>
-            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-900/80 text-white backdrop-blur-xs">
+            <span
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold backdrop-blur-xs ${
+                isIPhone
+                  ? 'bg-sky-600/90 text-white shadow-xs'
+                  : 'bg-slate-900/80 text-white'
+              }`}
+            >
+              {isIPhone && <Smartphone className="w-3 h-3 shrink-0" />}
               {device.productLine}
             </span>
           </div>
@@ -232,24 +256,39 @@ export const DeviceCard: React.FC<DeviceCardProps> = ({
                 </span>
               ) : (
                 <>
+                  {isIPhone && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200/70 dark:border-sky-800/60">
+                      <Smartphone className="w-3 h-3" /> iPhone
+                    </span>
+                  )}
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/60">
                     <Cpu className="w-3 h-3" /> {device.chip}
                   </span>
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                     <HardDrive className="w-3 h-3 text-slate-500 dark:text-slate-400" />{' '}
-                    {device.deviceType === 'iPad' || !device.ram || device.ram === 'N/A'
-                      ? device.storage
-                      : `${device.ram} / ${device.storage}`}
+                    {hideRam ? device.storage : `${device.ram} / ${device.storage}`}
                   </span>
                 </>
               )}
-              <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                {device.color}
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                {iphoneColorOption && (
+                  <span
+                    className="w-2.5 h-2.5 rounded-full border border-slate-400/50 shrink-0"
+                    style={{ backgroundColor: iphoneColorOption.hex }}
+                  />
+                )}
+                <span>{device.color}</span>
               </span>
 
               {/* Hiển thị tách riêng Dung lượng Pin (%) & Số lần sạc */}
               {device.hasBatteryCapacity && device.batteryCapacityPercent !== undefined && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/60">
+                <span
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold border ${
+                    isBatteryDegraded
+                      ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200/70 dark:border-amber-800/60'
+                      : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200/60 dark:border-emerald-800/60'
+                  }`}
+                >
                   <BatteryCharging className="w-3 h-3" /> Pin {device.batteryCapacityPercent}%
                 </span>
               )}

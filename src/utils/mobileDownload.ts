@@ -1,5 +1,6 @@
 import { AppleDevice, DeviceImage } from '../types';
 import { formatBatterySummary, formatWarrantySummary } from '../services/storageService';
+import { isIPhoneProductLine } from '../data/iphoneCatalog';
 
 // Bộ nhớ đệm tạm thời cho File ảnh (tránh fetch lại nhiều lần và giảm độ trễ về 0ms)
 const deviceFilesCache = new Map<string, Promise<File[]>>();
@@ -170,13 +171,29 @@ export function formatCurrencyVND(amount: number): string {
 export function buildDeviceShareText(device: AppleDevice): string {
   const batteryText = formatBatterySummary(device);
   const warrantyText = formatWarrantySummary(device);
-  const lines = [
-    `🍎 ${device.title.toUpperCase()}`,
+  const isIPhone =
+    device.deviceType === 'iPhone' || isIPhoneProductLine(device.productLine);
+  const hideRam =
+    device.deviceType === 'iPad' ||
+    isIPhone ||
+    !device.ram ||
+    device.ram.trim().toUpperCase() === 'N/A';
+
+  const specLine =
     device.deviceType === 'Khác'
       ? `• Phụ kiện: ${device.title}`
-      : device.deviceType === 'iPad' || !device.ram || device.ram === 'N/A'
-      ? `• Cấu hình: Chip ${device.chip} | Dung lượng ${device.storage} | Màn ${device.screenSize}`
-      : `• Cấu hình: Chip ${device.chip} | RAM ${device.ram} | SSD ${device.storage} | Màn ${device.screenSize}`,
+      : hideRam
+      ? `• Cấu hình: Chip ${device.chip} | Dung lượng ${device.storage}${
+          device.screenSize ? ` | Màn ${device.screenSize}` : ''
+        }`
+      : `• Cấu hình: Chip ${device.chip} | RAM ${device.ram} | SSD ${device.storage}${
+          device.screenSize ? ` | Màn ${device.screenSize}` : ''
+        }`;
+
+  // KHÔNG bao giờ kèm Serial trong nội dung copy báo khách / đăng bài
+  const lines = [
+    `${isIPhone ? '📱' : '🍎'} ${device.title.toUpperCase()}`,
+    specLine,
     `• Màu sắc: ${device.color}${batteryText ? ` | ${batteryText}` : ''}`,
     `• Bảo hành: ${warrantyText}`,
     `• Ngoại hình: ${device.conditionNote || 'Máy đẹp nguyên zin'}`,

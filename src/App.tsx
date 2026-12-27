@@ -12,8 +12,8 @@ import {
   AppleDevice,
   AppSettings,
   DeviceStatus,
-  ProductLine,
 } from './types';
+import { getIPhoneModelSpec, isIPhoneProductLine } from './data/iphoneCatalog';
 import {
   exportDevicesToCsv,
   fetchAllDevices,
@@ -192,17 +192,35 @@ export const App: React.FC = () => {
   };
 
   const filteredDevices = useMemo(() => {
+    const normalizeColorBase = (color: string) => {
+      const trimmed = (color || '').trim();
+      if (!trimmed) return '';
+      const withoutTrailingParen = trimmed.replace(/\s*\([^)]*\)\s*$/, '').trim();
+      return (withoutTrailingParen || trimmed).toLowerCase();
+    };
+
     return devices.filter((d) => {
+      const isIPhone =
+        d.deviceType === 'iPhone' ||
+        isIPhoneProductLine(d.productLine) ||
+        (typeof d.productLine === 'string' && d.productLine.toLowerCase().includes('iphone'));
+
       // Lọc danh mục tổng
       if (selectedLine === 'MACBOOK_ALL' && d.deviceType !== 'MacBook') return false;
       if (selectedLine === 'IPAD_ALL' && d.deviceType !== 'iPad') return false;
+      if (selectedLine === 'IPHONE_ALL' && !isIPhone) return false;
       if (selectedLine === 'ACCESSORY_ALL' && d.deviceType !== 'Khác') return false;
 
-      // Lọc theo dòng máy / phụ kiện cụ thể
-      if (
+      // Lọc theo dòng Series iPhone hoặc dòng máy / phụ kiện cụ thể
+      if (typeof selectedLine === 'string' && selectedLine.startsWith('IPHONE_SERIES:')) {
+        const targetSeries = selectedLine.slice('IPHONE_SERIES:'.length);
+        const spec = getIPhoneModelSpec(d.productLine);
+        if (!spec || spec.series !== targetSeries) return false;
+      } else if (
         selectedLine !== 'ALL' &&
         selectedLine !== 'MACBOOK_ALL' &&
         selectedLine !== 'IPAD_ALL' &&
+        selectedLine !== 'IPHONE_ALL' &&
         selectedLine !== 'ACCESSORY_ALL' &&
         d.productLine !== selectedLine
       ) {
@@ -216,8 +234,16 @@ export const App: React.FC = () => {
         else if (selectedChip === 'M3_GROUP' && !d.chip.startsWith('M3')) return false;
         else if (selectedChip === 'M2_GROUP' && !d.chip.startsWith('M2')) return false;
         else if (selectedChip === 'M1_GROUP' && !d.chip.startsWith('M1')) return false;
+        else if (selectedChip === 'A_SERIES_ALL' && !d.chip.startsWith('A')) return false;
         else if (
-          !['M5_GROUP', 'M4_GROUP', 'M3_GROUP', 'M2_GROUP', 'M1_GROUP'].includes(selectedChip) &&
+          ![
+            'M5_GROUP',
+            'M4_GROUP',
+            'M3_GROUP',
+            'M2_GROUP',
+            'M1_GROUP',
+            'A_SERIES_ALL',
+          ].includes(selectedChip) &&
           d.chip !== selectedChip
         ) {
           return false;
@@ -227,15 +253,13 @@ export const App: React.FC = () => {
       // Lọc trạng thái
       if (selectedStatus !== 'ALL' && d.status !== selectedStatus) return false;
 
-      // Lọc màu sắc máy
+      // Lọc màu sắc máy (so khớp chính xác màu gốc để tránh "Blue" khớp nhầm "Sky Blue" / "Sierra Blue")
       if (selectedColor !== 'ALL') {
         const devColor = (d.color || '').trim().toLowerCase();
         const targetColor = selectedColor.trim().toLowerCase();
-        if (
-          devColor !== targetColor &&
-          !devColor.includes(targetColor) &&
-          !targetColor.includes(devColor)
-        ) {
+        const devBase = normalizeColorBase(d.color || '');
+        const targetBase = normalizeColorBase(selectedColor);
+        if (devColor !== targetColor && (!devBase || !targetBase || devBase !== targetBase)) {
           return false;
         }
       }
@@ -246,9 +270,10 @@ export const App: React.FC = () => {
         const haystack = [
           d.serial,
           d.title,
+          d.deviceType,
           d.productLine,
           d.chip,
-          d.ram,
+          d.ram && d.ram !== 'N/A' ? d.ram : '',
           d.storage,
           d.color,
           d.conditionNote,
@@ -356,7 +381,7 @@ export const App: React.FC = () => {
         }}
       />
 
-      {/* Thanh phân loại dòng máy (MacBook / iPad / Phụ kiện & Khác), Chip, Màu sắc & Tìm kiếm */}
+      {/* Thanh phân loại dòng máy (MacBook / iPad / iPhone / Phụ kiện & Khác), Chip, Màu sắc & Tìm kiếm */}
       <CategoryFilterBar
         devices={devices}
         selectedLine={selectedLine}
@@ -484,7 +509,7 @@ export const App: React.FC = () => {
         onNotify={showToast}
       />
 
-      {/* Hộp thoại Nhập / Sửa máy (Bước 0: 3 lựa chọn MacBook / iPad / Phụ kiện) */}
+      {/* Hộp thoại Nhập / Sửa máy (MacBook / iPad / iPhone / Phụ kiện) */}
       {isAddEditOpen && (
         <AddEditDeviceModal
           key={editingDevice ? `edit-${editingDevice.id}` : 'new-device'}
@@ -548,7 +573,10 @@ export const App: React.FC = () => {
         onClose={() => setIsPostGeneratorOpen(false)}
         onNotify={showToast}
         initialFilter={{
-          productLine: selectedLine === 'ALL' || selectedLine === 'MACBOOK_ALL' || selectedLine === 'IPAD_ALL' || selectedLine === 'ACCESSORY_ALL' ? undefined : (selectedLine as string),
+          productLine:
+            selectedLine === 'ALL' || selectedLine === 'ACCESSORY_ALL'
+              ? undefined
+              : (selectedLine as string),
           chip: selectedChip === 'ALL' ? undefined : selectedChip,
           color: selectedColor === 'ALL' ? undefined : selectedColor,
         }}

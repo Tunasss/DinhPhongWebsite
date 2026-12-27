@@ -220,6 +220,9 @@ function doGet(e) {
       }
       obj.importPrice = Number(obj.importPrice) || 0;
       obj.salePrice = Number(obj.salePrice) || 0;
+      if (!obj.deviceType && obj.productLine && String(obj.productLine).indexOf('iPhone') === 0) {
+        obj.deviceType = 'iPhone';
+      }
       obj.hasBatteryCapacity = obj.hasBatteryCapacity === true || obj.hasBatteryCapacity === 'true';
       obj.batteryCapacityPercent = obj.batteryCapacityPercent !== '' ? Number(obj.batteryCapacityPercent) : undefined;
       obj.hasBatteryCycle = obj.hasBatteryCycle === true || obj.hasBatteryCycle === 'true';
@@ -311,11 +314,28 @@ function doPost(e) {
 function getOrCreateSerialFolder(rootFolder, serial, title, productLine, organizeByCategory, deviceType) {
   let parentFolder = rootFolder;
 
-  // Gom nhóm theo dòng máy (MacBook Air, MacBook Pro, iPad Pro, iPad Gen...) hoặc loại thiết bị
-  const folderCategory = (productLine || deviceType || 'Khác').trim();
-  if (organizeByCategory && folderCategory) {
-    const catFolders = rootFolder.getFoldersByName(folderCategory);
-    parentFolder = catFolders.hasNext() ? catFolders.next() : rootFolder.createFolder(folderCategory);
+  // Gom nhóm theo loại thiết bị / dòng máy:
+  // - Với iPhone: Gom trong thư mục cha "iPhone" -> thư mục con theo dòng máy (VD: iPhone/iPhone 14 Plus/D2PWXGWX93 - ...)
+  // - Với MacBook / iPad / Khác: Gom trực tiếp theo dòng máy (MacBook Air, iPad Pro...)
+  const cleanType = (deviceType || '').trim();
+  const cleanLine = (productLine || '').trim();
+  const isIPhone = cleanType === 'iPhone' || cleanLine.indexOf('iPhone') === 0;
+
+  if (organizeByCategory) {
+    if (isIPhone) {
+      const iphoneRootIter = rootFolder.getFoldersByName('iPhone');
+      parentFolder = iphoneRootIter.hasNext() ? iphoneRootIter.next() : rootFolder.createFolder('iPhone');
+      if (cleanLine && cleanLine !== 'iPhone') {
+        const modelIter = parentFolder.getFoldersByName(cleanLine);
+        parentFolder = modelIter.hasNext() ? modelIter.next() : parentFolder.createFolder(cleanLine);
+      }
+    } else {
+      const folderCategory = (cleanLine || cleanType || 'Khác').trim();
+      if (folderCategory) {
+        const catFolders = rootFolder.getFoldersByName(folderCategory);
+        parentFolder = catFolders.hasNext() ? catFolders.next() : rootFolder.createFolder(folderCategory);
+      }
+    }
   }
 
   const cleanSerial = (serial || 'NO_SERIAL').trim().toUpperCase();
@@ -396,16 +416,20 @@ function handleSaveDevice(payload) {
   }
 
   const now = new Date().toISOString();
+  const resolvedDeviceType =
+    device.deviceType ||
+    (device.productLine && String(device.productLine).indexOf('iPhone') === 0 ? 'iPhone' : 'MacBook');
+  const isIPhoneOrIPad = resolvedDeviceType === 'iPhone' || resolvedDeviceType === 'iPad';
   const rowValues = [
     device.id,
     (device.serial || '').toUpperCase(),
     device.title || '',
-    device.deviceType || 'MacBook',
-    device.productLine || 'MacBook Air',
-    device.chip || 'M4',
-    device.ram || '16GB',
-    device.storage || '256GB',
-    device.screenSize || '13.6 inch',
+    resolvedDeviceType,
+    device.productLine || (resolvedDeviceType === 'iPhone' ? 'iPhone 14 Plus' : 'MacBook Air'),
+    device.chip || (resolvedDeviceType === 'iPhone' ? 'A15 Bionic' : 'M4'),
+    device.ram || (isIPhoneOrIPad ? 'N/A' : '16GB'),
+    device.storage || (resolvedDeviceType === 'iPhone' ? '128GB' : '256GB'),
+    device.screenSize || (resolvedDeviceType === 'iPhone' ? '6.1 inch' : '13.6 inch'),
     device.color || 'Silver (Bạc)',
     !!device.hasBatteryCapacity,
     device.batteryCapacityPercent !== undefined ? Number(device.batteryCapacityPercent) : '',

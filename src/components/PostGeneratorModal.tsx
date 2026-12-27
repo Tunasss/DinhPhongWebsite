@@ -17,13 +17,22 @@ import {
   Palette,
   Cpu,
   Laptop,
+  Smartphone,
   ArrowRight,
   ArrowLeft,
   Eye,
   ListChecks,
   RotateCcw,
 } from 'lucide-react';
-import { AppleDevice, DeviceStatus, ProductLine, ChipFamily } from '../types';
+import { AppleDevice, DeviceStatus, APPLE_COLORS } from '../types';
+import {
+  IPHONE_SERIES_GROUPS,
+  IPHONE_CHIPS,
+  getAllIPhoneColors,
+  getIPhoneColorsForModel,
+  getIPhoneModelSpec,
+  isIPhoneProductLine,
+} from '../data/iphoneCatalog';
 
 export type PostTemplateType = 'COMPACT' | 'SHOWCASE' | 'DETAILED';
 
@@ -53,14 +62,62 @@ function formatVND(amount: number): string {
 }
 
 /**
+ * Nhận diện thiết bị iPhone / iPad an toàn
+ */
+function isIPhoneDevice(d: AppleDevice): boolean {
+  return (
+    d.deviceType === 'iPhone' ||
+    isIPhoneProductLine(d.productLine) ||
+    (typeof d.productLine === 'string' && d.productLine.toLowerCase().includes('iphone'))
+  );
+}
+
+function isIPadDevice(d: AppleDevice): boolean {
+  return (
+    d.deviceType === 'iPad' ||
+    (typeof d.productLine === 'string' && d.productLine.toLowerCase().includes('ipad'))
+  );
+}
+
+/**
+ * Chuẩn hóa tên màu tiếng Anh từ chuỗi lưu "English (Tiếng Việt)".
+ * Giữ nguyên "(PRODUCT)RED" khi gặp "(PRODUCT)RED (Đỏ)".
+ */
+function extractEnglishColor(rawColor?: string): string {
+  const trimmed = (rawColor || '').trim();
+  if (!trimmed) return '';
+  const withoutTrailingParen = trimmed.replace(/\s*\([^)]*\)\s*$/, '').trim();
+  const base = withoutTrailingParen || trimmed;
+  if (base.toUpperCase() === '(PRODUCT)RED') return '(PRODUCT)RED';
+  return base
+    .split(/\s+/)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+    .join(' ');
+}
+
+function normalizeColorBase(color?: string): string {
+  const trimmed = (color || '').trim();
+  if (!trimmed) return '';
+  const withoutTrailingParen = trimmed.replace(/\s*\([^)]*\)\s*$/, '').trim();
+  return (withoutTrailingParen || trimmed).toLowerCase();
+}
+
+/**
  * Định dạng tiêu đề máy chuẩn xác theo form Facebook Đình Phong Store:
  * - MacBook: MacBook Air M4 13” – 16GB / 256GB – Sky Blue
  * - iPad: iPad Air M3 11” – 128GB – Starlight (Không ghi RAM, không N/A)
+ * - iPhone: iPhone 14 Plus – 128GB – Midnight (Không ghi RAM, không N/A)
  */
 function formatDeviceTitle(d: AppleDevice): string {
-  const isIPad =
-    d.deviceType === 'iPad' ||
-    (d.productLine && d.productLine.toLowerCase().includes('ipad'));
+  const isIPhone = isIPhoneDevice(d);
+  const isIPad = isIPadDevice(d);
+  const colorName = extractEnglishColor(d.color);
+  const storage = (d.storage || (isIPhone || isIPad ? '128GB' : '256GB')).trim();
+
+  if (isIPhone) {
+    const modelName = (d.productLine || 'iPhone').trim();
+    return [modelName, storage, colorName].filter(Boolean).join(' – ');
+  }
 
   let lineName = 'MacBook';
 
@@ -113,22 +170,6 @@ function formatDeviceTitle(d: AppleDevice): string {
   } else if (screen) {
     screen = `${screen}”`;
   }
-
-  // Chuẩn hóa tên màu sắc dạng Title Case:
-  // "Sky Blue (Xanh Da Trời)" -> "Sky Blue"
-  // "Silver (Bạc)" -> "Silver"
-  let colorName = (d.color || '').trim();
-  const matchEnglish = colorName.match(/^([^(]+)/);
-  if (matchEnglish && matchEnglish[1]) {
-    colorName = matchEnglish[1].trim();
-  }
-  colorName = colorName
-    .split(' ')
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-    .join(' ');
-
-  // Ổ đĩa: 128GB, 256GB, 512GB, 1TB...
-  const storage = (d.storage || '256GB').trim();
 
   const parts: string[] = [];
   const modelAndChip = [lineName, chip, screen].filter(Boolean).join(' ');
@@ -234,9 +275,34 @@ function generateDynamicHashtags(selectedDevices: AppleDevice[]): string {
   const tags = new Set<string>();
 
   selectedDevices.forEach((d) => {
-    const isIPad =
-      d.deviceType === 'iPad' ||
-      (d.productLine && d.productLine.toLowerCase().includes('ipad'));
+    const isIPhone = isIPhoneDevice(d);
+    const isIPad = isIPadDevice(d);
+    const engColor = extractEnglishColor(d.color);
+    const cleanColor =
+      engColor.toUpperCase() === '(PRODUCT)RED'
+        ? 'Red'
+        : engColor.replace(/[^a-zA-Z0-9]/g, '');
+
+    if (isIPhone) {
+      const cleanModel = (d.productLine || 'iPhone')
+        .replace(/[^a-zA-Z0-9\s]/g, '')
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((w, idx) =>
+          idx === 0 && w.toLowerCase() === 'iphone'
+            ? 'iPhone'
+            : w.charAt(0).toUpperCase() + w.slice(1)
+        )
+        .join('');
+      if (cleanModel) {
+        tags.add(`#${cleanModel}`);
+      }
+      tags.add('#iPhone');
+      if (cleanColor) {
+        tags.add(`#iPhone${cleanColor}`);
+      }
+      return;
+    }
 
     const pl = (d.productLine || '').replace(/\s+/g, '');
     const chip = (d.chip || '').replace(/\s+/g, '');
@@ -252,16 +318,11 @@ function generateDynamicHashtags(selectedDevices: AppleDevice[]): string {
       }
     }
 
-    let rawColor = (d.color || '').trim();
-    const matchEnglish = rawColor.match(/^([^(]+)/);
-    if (matchEnglish && matchEnglish[1]) {
-      const cleanColor = matchEnglish[1].trim().replace(/\s+/g, '');
-      if (cleanColor) {
-        if (isIPad) {
-          tags.add(`#iPad${cleanColor}`);
-        } else {
-          tags.add(`#MacBook${cleanColor}`);
-        }
+    if (cleanColor) {
+      if (isIPad) {
+        tags.add(`#iPad${cleanColor}`);
+      } else {
+        tags.add(`#MacBook${cleanColor}`);
       }
     }
   });
@@ -277,11 +338,19 @@ function generateDynamicHashtags(selectedDevices: AppleDevice[]): string {
  * ✨ **MacBook Air M1 13" 8GB/256GB**
  * ✨ **MacBook Air M4 13" 16GB/256GB Sky Blue**
  * ✨ **iPad Air M3 11" 128GB Starlight**
+ * ✨ **iPhone 14 Plus 128GB Midnight**
  */
 function formatDeviceTitleCompact(d: AppleDevice): string {
-  const isIPad =
-    d.deviceType === 'iPad' ||
-    (d.productLine && d.productLine.toLowerCase().includes('ipad'));
+  const isIPhone = isIPhoneDevice(d);
+  const isIPad = isIPadDevice(d);
+  const colorName = extractEnglishColor(d.color);
+  const storage = (d.storage || (isIPhone || isIPad ? '128GB' : '256GB')).trim();
+
+  if (isIPhone) {
+    const modelName = (d.productLine || 'iPhone').trim();
+    const parts = [modelName, storage, colorName].filter(Boolean);
+    return `✨ **${parts.join(' ')}**`;
+  }
 
   let lineName = 'MacBook Air';
   if (isIPad) {
@@ -312,19 +381,6 @@ function formatDeviceTitleCompact(d: AppleDevice): string {
   else if (screen.includes('10.9')) screen = '10.9"';
   else if (screen.includes('12.9')) screen = '12.9"';
   else if (screen) screen = `${screen}"`;
-
-  // Tên màu tiếng Anh chuẩn
-  let colorName = (d.color || '').trim();
-  const matchEnglish = colorName.match(/^([^(]+)/);
-  if (matchEnglish && matchEnglish[1]) {
-    colorName = matchEnglish[1].trim();
-  }
-  colorName = colorName
-    .split(' ')
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-    .join(' ');
-
-  const storage = (d.storage || '256GB').trim();
 
   const titleParts: string[] = [lineName];
   if (chip) titleParts.push(chip);
@@ -429,17 +485,20 @@ function buildShowcasePost(selectedDevices: AppleDevice[]): string {
   if (!selectedDevices || selectedDevices.length === 0) return '';
 
   const first = selectedDevices[0];
-  const isIPad =
-    first.deviceType === 'iPad' ||
-    (first.productLine && first.productLine.toLowerCase().includes('ipad'));
+  const isIPhone = isIPhoneDevice(first);
+  const isIPad = isIPadDevice(first);
 
   // Header Title
   let mainTitle = '';
-  const plName = (first.productLine || (isIPad ? 'iPad' : 'MacBook')).toUpperCase();
+  const plName = (
+    first.productLine || (isIPhone ? 'iPhone' : isIPad ? 'iPad' : 'MacBook')
+  ).toUpperCase();
   const chipStr = first.chip ? `(${first.chip.toUpperCase()})` : '';
   const storageStr = (first.storage || '128GB').toUpperCase();
 
-  if (isIPad) {
+  if (isIPhone) {
+    mainTitle = `${plName} ${storageStr}`.replace(/\s+/g, ' ').trim();
+  } else if (isIPad) {
     mainTitle = `${plName} ${chipStr} ${storageStr} – WIFI`.replace(/\s+/g, ' ');
   } else {
     let screen = (first.screenSize || '').replace(/inch/i, '').trim();
@@ -450,7 +509,8 @@ function buildShowcasePost(selectedDevices: AppleDevice[]): string {
     else if (screen.includes('16.2') || screen === '16') screen = '16"';
     else if (screen) screen = `${screen}"`;
 
-    const ramStr = first.ram && first.ram !== 'N/A' ? `${first.ram}/` : '';
+    const ramStr =
+      first.ram && first.ram.trim().toUpperCase() !== 'N/A' ? `${first.ram}/` : '';
     mainTitle = `${plName} ${chipStr} ${screen} ${ramStr}${storageStr}`.replace(
       /\s+/g,
       ' '
@@ -458,17 +518,20 @@ function buildShowcasePost(selectedDevices: AppleDevice[]): string {
   }
 
   // Thông số bullet
-  const chipVal = first.chip || (isIPad ? 'A-Series' : 'Apple Silicon');
-  let screenText = (first.screenSize || (isIPad ? '11 inch' : '13.6 inch')).trim();
+  const chipVal = first.chip || (isIPhone || isIPad ? 'A-Series' : 'Apple Silicon');
+  let screenText = (
+    first.screenSize || (isIPhone ? '6.1 inch' : isIPad ? '11 inch' : '13.6 inch')
+  ).trim();
   if (!screenText.toLowerCase().includes('inch')) {
     screenText = `${screenText} inch`;
   }
 
   let specBullet = '';
-  if (isIPad) {
+  if (isIPhone || isIPad) {
     specBullet = `• Chip Apple ${chipVal} | Dung lượng ${first.storage || '128GB'} | Màn hình ${screenText}`;
   } else {
-    const ramText = first.ram && first.ram !== 'N/A' ? `RAM ${first.ram} | ` : '';
+    const ramText =
+      first.ram && first.ram.trim().toUpperCase() !== 'N/A' ? `RAM ${first.ram} | ` : '';
     specBullet = `• Chip Apple ${chipVal} | ${ramText}SSD ${first.storage || '256GB'} | Màn hình ${screenText}`;
   }
 
@@ -513,12 +576,12 @@ function buildShowcasePost(selectedDevices: AppleDevice[]): string {
   let machinesSublist = '';
   if (selectedDevices.length > 1) {
     const items = selectedDevices.map((d, i) => {
-      let col = (d.color || '').replace(/\([^)]*\)/g, '').trim();
-      let pin =
+      const col = extractEnglishColor(d.color);
+      const pin =
         d.hasBatteryCapacity && d.batteryCapacityPercent
           ? `Pin ${d.batteryCapacityPercent}%`
           : 'Pin zin';
-      let w =
+      const w =
         d.hasWarranty && d.warrantyExpiryDate
           ? `BH Apple ${d.warrantyExpiryDate}`
           : 'BH Shop 6T';
@@ -615,30 +678,121 @@ export const PostGeneratorModal: React.FC<PostGeneratorModalProps> = ({
   const [customPostContent, setCustomPostContent] = useState<string | null>(null);
   const [isCopied, setIsCopied] = useState<boolean>(false);
 
-  // Lấy danh sách các lựa chọn duy nhất từ kho máy
-  const availableProductLines = useMemo(() => {
-    const set = new Set<string>();
+  // Đếm số lượng máy sẵn lọc theo từng dòng máy (để hiển thị badge số lượng trong dropdown)
+  const stockCountByLine = useMemo(() => {
+    const map = new Map<string, number>();
     devices.forEach((d) => {
-      if (d.productLine) set.add(d.productLine);
+      if (selectedStatus !== 'ALL' && d.status !== selectedStatus) return;
+      if (d.productLine) {
+        map.set(d.productLine, (map.get(d.productLine) || 0) + 1);
+      }
+      if (isIPhoneDevice(d)) {
+        map.set('IPHONE_ALL', (map.get('IPHONE_ALL') || 0) + 1);
+        const spec = getIPhoneModelSpec(d.productLine);
+        if (spec) {
+          const sKey = `IPHONE_SERIES:${spec.series}`;
+          map.set(sKey, (map.get(sKey) || 0) + 1);
+        }
+      }
     });
-    return Array.from(set).sort();
+    return map;
+  }, [devices, selectedStatus]);
+
+  // Danh sách Chip động (M-Series + A-Series / iPhone + chip thực tế trong kho)
+  const { mSeriesChipOptions, aSeriesChipOptions } = useMemo(() => {
+    const baseM = [
+      'M5',
+      'M5 Pro',
+      'M5 Max',
+      'M4',
+      'M4 Pro',
+      'M4 Max',
+      'M3',
+      'M3 Pro',
+      'M3 Max',
+      'M2',
+      'M2 Pro',
+      'M2 Max',
+      'M1',
+      'M1 Pro',
+      'M1 Max',
+    ];
+    const extraM: string[] = [];
+    const extraA: string[] = [];
+
+    devices.forEach((d) => {
+      const c = (d.chip || '').trim();
+      if (!c) return;
+      if (c.startsWith('M') && !baseM.includes(c) && !extraM.includes(c)) {
+        extraM.push(c);
+      } else if (
+        c.startsWith('A') &&
+        !(IPHONE_CHIPS as readonly string[]).includes(c) &&
+        c !== 'A16' &&
+        c !== 'A-Series' &&
+        !extraA.includes(c)
+      ) {
+        extraA.push(c);
+      }
+    });
+
+    return {
+      mSeriesChipOptions: [...baseM, ...extraM],
+      aSeriesChipOptions: Array.from(
+        new Set<string>([...IPHONE_CHIPS, 'A16', 'A-Series', ...extraA])
+      ),
+    };
   }, [devices]);
 
-  const availableChips = useMemo(() => {
-    const set = new Set<string>();
-    devices.forEach((d) => {
-      if (d.chip) set.add(d.chip);
-    });
-    return Array.from(set).sort();
-  }, [devices]);
+  // Danh sách Màu sắc động (gộp màu thực tế trong kho + màu chuẩn iPhone catalog + màu Apple chuẩn)
+  const colorFilterOptions = useMemo(() => {
+    const labelByBase = new Map<string, string>();
+    const countByBase = new Map<string, number>();
 
-  const availableColors = useMemo(() => {
-    const set = new Set<string>();
     devices.forEach((d) => {
-      if (d.color) set.add(d.color);
+      if (selectedStatus !== 'ALL' && d.status !== selectedStatus) return;
+      const c = (d.color || '').trim();
+      if (!c) return;
+      const base = normalizeColorBase(c);
+      countByBase.set(base, (countByBase.get(base) || 0) + 1);
+      if (!labelByBase.has(base)) {
+        labelByBase.set(base, c);
+      }
     });
-    return Array.from(set).sort();
-  }, [devices]);
+
+    const ordered: string[] = [];
+    const seen = new Set<string>();
+    const addColor = (label: string) => {
+      const trimmed = (label || '').trim();
+      if (!trimmed) return;
+      const base = normalizeColorBase(trimmed);
+      if (!seen.has(base)) {
+        seen.add(base);
+        ordered.push(labelByBase.get(base) || trimmed);
+      }
+    };
+
+    if (isIPhoneProductLine(selectedProductLine)) {
+      getIPhoneColorsForModel(selectedProductLine).forEach((c) => addColor(c.label));
+    }
+
+    Array.from(labelByBase.values())
+      .sort((a, b) => a.localeCompare(b))
+      .forEach((c) => addColor(c));
+
+    if (
+      selectedProductLine === 'IPHONE_ALL' ||
+      selectedProductLine.startsWith('IPHONE_SERIES:') ||
+      isIPhoneProductLine(selectedProductLine)
+    ) {
+      getAllIPhoneColors().forEach((c) => addColor(c.label));
+    }
+
+    APPLE_COLORS.forEach((c) => addColor(c));
+    getAllIPhoneColors().forEach((c) => addColor(c.label));
+
+    return { ordered, countByBase };
+  }, [devices, selectedStatus, selectedProductLine]);
 
   // Lọc danh sách máy theo các tiêu chí đã chọn
   const filteredDevices = useMemo(() => {
@@ -646,14 +800,25 @@ export const PostGeneratorModal: React.FC<PostGeneratorModalProps> = ({
       if (selectedStatus !== 'ALL' && d.status !== selectedStatus) return false;
 
       if (selectedProductLine !== 'ALL') {
-        const isIPad =
-          d.deviceType === 'iPad' ||
-          (d.productLine && d.productLine.toLowerCase().includes('ipad'));
+        const isIPhone = isIPhoneDevice(d);
+        const isIPad = isIPadDevice(d);
 
-        if (selectedProductLine === 'MacBook Air') {
-          if (isIPad || !d.productLine?.toLowerCase().includes('air')) return false;
+        if (selectedProductLine === 'MACBOOK_ALL') {
+          if (d.deviceType !== 'MacBook') return false;
+        } else if (selectedProductLine === 'IPAD_ALL') {
+          if (!isIPad) return false;
+        } else if (selectedProductLine === 'IPHONE_ALL') {
+          if (!isIPhone) return false;
+        } else if (selectedProductLine.startsWith('IPHONE_SERIES:')) {
+          const targetSeries = selectedProductLine.slice('IPHONE_SERIES:'.length);
+          const spec = getIPhoneModelSpec(d.productLine);
+          if (!spec || spec.series !== targetSeries) return false;
+        } else if (selectedProductLine === 'MacBook Air') {
+          if (isIPad || isIPhone || !d.productLine?.toLowerCase().includes('air')) return false;
         } else if (selectedProductLine === 'MacBook Pro') {
-          if (isIPad || !d.productLine?.toLowerCase().includes('pro')) return false;
+          if (isIPad || isIPhone || !d.productLine?.toLowerCase().includes('pro')) return false;
+        } else if (selectedProductLine === 'MacBook Neo') {
+          if (isIPad || isIPhone || !d.productLine?.toLowerCase().includes('neo')) return false;
         } else if (selectedProductLine === 'iPad Air') {
           if (!isIPad || !d.productLine?.toLowerCase().includes('air')) return false;
         } else if (selectedProductLine === 'iPad Pro') {
@@ -667,17 +832,41 @@ export const PostGeneratorModal: React.FC<PostGeneratorModalProps> = ({
         }
       }
 
-      if (selectedChip !== 'ALL' && d.chip !== selectedChip) return false;
+      if (selectedChip !== 'ALL') {
+        if (selectedChip === 'M5_GROUP' && !d.chip.startsWith('M5')) return false;
+        else if (selectedChip === 'M4_GROUP' && !d.chip.startsWith('M4')) return false;
+        else if (selectedChip === 'M3_GROUP' && !d.chip.startsWith('M3')) return false;
+        else if (selectedChip === 'M2_GROUP' && !d.chip.startsWith('M2')) return false;
+        else if (selectedChip === 'M1_GROUP' && !d.chip.startsWith('M1')) return false;
+        else if (selectedChip === 'A_SERIES_ALL' && !d.chip.startsWith('A')) return false;
+        else if (
+          ![
+            'M5_GROUP',
+            'M4_GROUP',
+            'M3_GROUP',
+            'M2_GROUP',
+            'M1_GROUP',
+            'A_SERIES_ALL',
+          ].includes(selectedChip) &&
+          d.chip !== selectedChip
+        ) {
+          return false;
+        }
+      }
 
       if (selectedColor !== 'ALL') {
-        const rawCol = (d.color || '').toLowerCase();
-        const targetCol = selectedColor.toLowerCase();
-        if (!rawCol.includes(targetCol)) return false;
+        const devColor = (d.color || '').trim().toLowerCase();
+        const targetColor = selectedColor.trim().toLowerCase();
+        const devBase = normalizeColorBase(d.color);
+        const targetBase = normalizeColorBase(selectedColor);
+        if (devColor !== targetColor && (!devBase || !targetBase || devBase !== targetBase)) {
+          return false;
+        }
       }
 
       if (searchTerm.trim()) {
         const q = searchTerm.toLowerCase();
-        const text = `${d.title} ${d.serial} ${d.color} ${d.chip} ${d.conditionNote}`.toLowerCase();
+        const text = `${d.title} ${d.serial} ${d.productLine} ${d.color} ${d.chip} ${d.conditionNote}`.toLowerCase();
         if (!text.includes(q)) return false;
       }
 
@@ -697,22 +886,24 @@ export const PostGeneratorModal: React.FC<PostGeneratorModalProps> = ({
     [filteredDevices]
   );
 
-  // Khi modal mở, mặc định chọn tất cả các máy trong filter
+  // Khi modal mở, đồng bộ bộ lọc hiện tại từ thanh lọc chính & chọn tất cả máy khớp
   useEffect(() => {
     if (isOpen) {
-      setSelectedDeviceIds(new Set(filteredIds));
+      setSelectedProductLine(initialFilter?.productLine || 'ALL');
+      setSelectedChip(initialFilter?.chip || 'ALL');
+      setSelectedColor(initialFilter?.color || 'ALL');
       setCustomPostContent(null);
       setActiveTab('SELECT');
     }
-  }, [isOpen]);
+  }, [isOpen, initialFilter?.productLine, initialFilter?.chip, initialFilter?.color]);
 
-  // Cập nhật selectedDeviceIds khi filteredIds thay đổi
+  // Cập nhật selectedDeviceIds khi modal mở hoặc filteredIds thay đổi
   useEffect(() => {
     if (isOpen) {
       setSelectedDeviceIds(new Set(filteredIds));
       setCustomPostContent(null);
     }
-  }, [filteredIds]);
+  }, [filteredIds, isOpen]);
 
   // Danh sách các máy đã được tick chọn (theo đúng thứ tự lọc)
   const selectedDevices = useMemo(() => {
@@ -885,14 +1076,46 @@ export const PostGeneratorModal: React.FC<PostGeneratorModalProps> = ({
                   >
                     <option value="ALL">Mọi dòng máy</option>
                     <optgroup label="💻 MacBook">
+                      <option value="MACBOOK_ALL">Tất cả MacBook</option>
                       <option value="MacBook Air">MacBook Air</option>
                       <option value="MacBook Pro">MacBook Pro</option>
+                      <option value="MacBook Neo">MacBook Neo</option>
                     </optgroup>
                     <optgroup label="📱 iPad">
-                      <option value="iPad Air">iPad Air</option>
+                      <option value="IPAD_ALL">Tất cả iPad</option>
                       <option value="iPad Pro">iPad Pro</option>
+                      <option value="iPad Air">iPad Air</option>
                       <option value="iPad Gen">iPad Gen</option>
                       <option value="iPad Mini">iPad Mini</option>
+                    </optgroup>
+                    <optgroup label="📲 iPhone">
+                      <option value="IPHONE_ALL">
+                        Tất cả iPhone
+                        {(stockCountByLine.get('IPHONE_ALL') || 0) > 0
+                          ? ` (${stockCountByLine.get('IPHONE_ALL')})`
+                          : ''}
+                      </option>
+                      {IPHONE_SERIES_GROUPS.map((group) => {
+                        const sKey = `IPHONE_SERIES:${group.series}`;
+                        const sCount = stockCountByLine.get(sKey) || 0;
+                        return (
+                          <React.Fragment key={group.series}>
+                            <option value={sKey}>
+                              ── {group.series}
+                              {sCount > 0 ? ` (${sCount})` : ''}
+                            </option>
+                            {group.models.map((m) => {
+                              const mCount = stockCountByLine.get(m.modelName) || 0;
+                              return (
+                                <option key={m.modelName} value={m.modelName}>
+                                  {m.modelName}
+                                  {mCount > 0 ? ` (${mCount})` : ''}
+                                </option>
+                              );
+                            })}
+                          </React.Fragment>
+                        );
+                      })}
                     </optgroup>
                   </select>
                 </div>
@@ -908,14 +1131,29 @@ export const PostGeneratorModal: React.FC<PostGeneratorModalProps> = ({
                     className="w-full px-2 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 font-bold text-[11px] sm:text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none truncate"
                   >
                     <option value="ALL">Mọi loại Chip</option>
-                    <option value="M4">M4</option>
-                    <option value="M4 Pro">M4 Pro</option>
-                    <option value="M3">M3</option>
-                    <option value="M3 Pro">M3 Pro</option>
-                    <option value="M2">M2</option>
-                    <option value="M1">M1</option>
-                    <option value="A16">A16</option>
-                    <option value="A17 Pro">A17 Pro</option>
+                    <optgroup label="💻 Nhóm Apple M-Series">
+                      <option value="M5_GROUP">Tất cả Apple M5</option>
+                      <option value="M4_GROUP">Tất cả Apple M4</option>
+                      <option value="M3_GROUP">Tất cả Apple M3</option>
+                      <option value="M2_GROUP">Tất cả Apple M2</option>
+                      <option value="M1_GROUP">Tất cả Apple M1</option>
+                      {mSeriesChipOptions.map((chip) => (
+                        <option key={chip} value={chip}>
+                          {chip}
+                        </option>
+                      ))}
+                    </optgroup>
+                    <optgroup label="📲 Chip iPhone / A-Series">
+                      <option value="A_SERIES_ALL">Tất cả Chip A-Series</option>
+                      {aSeriesChipOptions.map((chip) => (
+                        <option key={chip} value={chip}>
+                          {chip}
+                        </option>
+                      ))}
+                    </optgroup>
+                    <optgroup label="🖥️ Khác">
+                      <option value="Intel">Intel</option>
+                    </optgroup>
                   </select>
                 </div>
 
@@ -930,15 +1168,16 @@ export const PostGeneratorModal: React.FC<PostGeneratorModalProps> = ({
                     className="w-full px-2 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 font-bold text-[11px] sm:text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none truncate"
                   >
                     <option value="ALL">Mọi màu</option>
-                    <option value="Sky Blue">Sky Blue (Xanh Trời)</option>
-                    <option value="Silver">Silver (Bạc)</option>
-                    <option value="Space Gray">Space Gray (Xám)</option>
-                    <option value="Midnight">Midnight (Đêm Tối)</option>
-                    <option value="Starlight">Starlight (Ánh Sao)</option>
-                    <option value="Space Black">Space Black (Đen)</option>
-                    <option value="Blue">Blue (Xanh Dương)</option>
-                    <option value="Purple">Purple (Tím)</option>
-                    <option value="Pink">Pink (Hồng)</option>
+                    {colorFilterOptions.ordered.map((col) => {
+                      const count =
+                        colorFilterOptions.countByBase.get(normalizeColorBase(col)) || 0;
+                      return (
+                        <option key={col} value={col}>
+                          {col}
+                          {count > 0 ? ` (${count})` : ''}
+                        </option>
+                      );
+                    })}
                   </select>
                 </div>
               </div>
@@ -1051,13 +1290,18 @@ export const PostGeneratorModal: React.FC<PostGeneratorModalProps> = ({
 
                         {/* Badges thông tin */}
                         <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                          {isIPhoneDevice(d) && (
+                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-900/50 text-sky-700 dark:text-sky-300 font-bold">
+                              <Smartphone className="w-2.5 h-2.5" /> iPhone
+                            </span>
+                          )}
                           <span className="px-1.5 py-0.5 rounded font-mono font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                             SN: {d.serial}
                           </span>
 
                           {d.color && (
                             <span className="px-1.5 py-0.5 rounded bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300 font-semibold">
-                              {d.color.replace(/\([^)]*\)/g, '').trim()}
+                              {extractEnglishColor(d.color)}
                             </span>
                           )}
 

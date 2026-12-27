@@ -1,4 +1,49 @@
-export type DeviceCategory = 'MacBook' | 'iPad' | 'Khác';
+export type DeviceCategory = 'MacBook' | 'iPad' | 'iPhone' | 'Khác';
+
+export type IPhoneProductLine =
+  // iPhone 18 Series
+  | 'iPhone Duo'
+  | 'iPhone 18 Pro Max'
+  | 'iPhone 18 Pro'
+  // iPhone 17 Series
+  | 'iPhone 17 Pro Max'
+  | 'iPhone 17 Pro'
+  | 'iPhone Air'
+  | 'iPhone 17'
+  | 'iPhone 17e'
+  // iPhone 16 Series
+  | 'iPhone 16 Pro Max'
+  | 'iPhone 16 Pro'
+  | 'iPhone 16 Plus'
+  | 'iPhone 16'
+  | 'iPhone 16e'
+  // iPhone 15 Series
+  | 'iPhone 15 Pro Max'
+  | 'iPhone 15 Pro'
+  | 'iPhone 15 Plus'
+  | 'iPhone 15'
+  // iPhone 14 Series
+  | 'iPhone 14 Pro Max'
+  | 'iPhone 14 Pro'
+  | 'iPhone 14 Plus'
+  | 'iPhone 14'
+  // iPhone 13 Series
+  | 'iPhone 13 Pro Max'
+  | 'iPhone 13 Pro'
+  | 'iPhone 13'
+  | 'iPhone 13 mini'
+  // iPhone 12 Series
+  | 'iPhone 12 Pro Max'
+  | 'iPhone 12 Pro'
+  | 'iPhone 12'
+  | 'iPhone 12 mini'
+  // iPhone 11 Series
+  | 'iPhone 11 Pro Max'
+  | 'iPhone 11 Pro'
+  | 'iPhone 11'
+  // iPhone SE Series
+  | 'iPhone SE (3rd gen)'
+  | 'iPhone SE (2nd gen)';
 
 export type ProductLine =
   | 'MacBook Air'
@@ -8,6 +53,7 @@ export type ProductLine =
   | 'iPad Air'
   | 'iPad Gen'
   | 'iPad Mini'
+  | IPhoneProductLine
   | 'Magic Keyboard'
   | 'Apple Pencil'
   | 'Magic Mouse'
@@ -26,6 +72,18 @@ export const ACCESSORY_LINES: ProductLine[] = [
   'Phụ kiện khác',
 ];
 
+export type IPhoneChipFamily =
+  | 'A13 Bionic'
+  | 'A14 Bionic'
+  | 'A15 Bionic'
+  | 'A16 Bionic'
+  | 'A17 Pro'
+  | 'A18'
+  | 'A18 Pro'
+  | 'A19'
+  | 'A19 Pro'
+  | 'A20 Pro';
+
 export type ChipFamily =
   | 'M1'
   | 'M1 Pro'
@@ -42,9 +100,17 @@ export type ChipFamily =
   | 'M5'
   | 'M5 Pro'
   | 'M5 Max'
+  | 'A13 Bionic'
+  | 'A14 Bionic'
+  | 'A15 Bionic'
   | 'A16'
+  | 'A16 Bionic'
   | 'A17 Pro'
+  | 'A18'
   | 'A18 Pro'
+  | 'A19'
+  | 'A19 Pro'
+  | 'A20 Pro'
   | 'Intel'
   | 'A-Series';
 

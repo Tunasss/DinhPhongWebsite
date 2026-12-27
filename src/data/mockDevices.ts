@@ -733,5 +733,51 @@ export const INITIAL_MOCK_DEVICES: AppleDevice[] = [
     ],
     "createdAt": "2026-11-03T05:32:51.117Z",
     "updatedAt": "2026-11-03T05:33:09.187Z"
+  },
+  {
+    "id": "dev-1798371228055",
+    "serial": "D2PWXGWX93",
+    "title": "iPhone 14 Plus 128GB",
+    "deviceType": "iPhone",
+    "productLine": "iPhone 14 Plus",
+    "chip": "A15 Bionic",
+    "ram": "N/A",
+    "storage": "128GB",
+    "screenSize": "6.7 inch",
+    "color": "Blue (Xanh Dương)",
+    "hasBatteryCapacity": true,
+    "batteryCapacityPercent": 75,
+    "hasBatteryCycle": false,
+    "batteryHealth": "Pin 75%",
+    "hasWarranty": false,
+    "warrantyExpiryDate": "",
+    "conditionNote": "Pin bảo trì (75%), bản Mỹ LL/A (MQ3W3LL/A), ngoại hình đẹp, đầy đủ chức năng",
+    "importPrice": 9200000,
+    "salePrice": 10900000,
+    "receiverName": "Phong",
+    "sourcerName": "Chưa rõ",
+    "sellerName": "Chưa bán",
+    "delivererName": "Chưa giao",
+    "status": "available",
+    "images": [
+      {
+        "id": "iphone-mock-about-1",
+        "name": "D2PWXGWX93_SPEC_1.png",
+        "url": "/iphone-mock-about.png",
+        "downloadUrl": "/iphone-mock-about.png",
+        "isSpecImage": true,
+        "specSlot": 1
+      },
+      {
+        "id": "iphone-mock-battery-2",
+        "name": "D2PWXGWX93_SPEC_2.jpg",
+        "url": "/iphone-mock-battery.jpg",
+        "downloadUrl": "/iphone-mock-battery.jpg",
+        "isSpecImage": true,
+        "specSlot": 2
+      }
+    ],
+    "createdAt": "2026-12-27T11:30:00.000Z",
+    "updatedAt": "2026-12-27T11:30:00.000Z"
   }
 ];
