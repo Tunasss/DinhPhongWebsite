@@ -541,7 +541,7 @@ export const App: React.FC = () => {
         onNotify={showToast}
       />
 
-      {/* Hộp thoại Tạo list máy đăng bài Facebook theo mẫu chuẩn MacRenew */}
+      {/* Hộp thoại Tạo list máy đăng bài Facebook theo mẫu chuẩn Đình Phong Store */}
       <PostGeneratorModal
         isOpen={isPostGeneratorOpen}
         devices={devices}

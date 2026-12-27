@@ -266,7 +266,7 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({
                 </span>
               </h2>
               <p className="text-xs text-slate-400">
-                Tạo mới, phân quyền và kiểm soát quyền truy cập hệ thống MacRenew
+                Tạo mới, phân quyền và kiểm soát quyền truy cập hệ thống Đình Phong Apple
               </p>
             </div>
           </div>

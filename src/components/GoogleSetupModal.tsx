@@ -66,7 +66,7 @@ export const GoogleSetupModal: React.FC<GoogleSetupModalProps> = ({
 
   const buildUpdatedSettings = (): AppSettings => ({
     ...settings,
-    shopName: shopName.trim() || 'MacRenew',
+    shopName: shopName.trim() || 'Đình Phong Apple',
     gasWebAppUrl: gasWebAppUrl.trim(),
     driveRootFolderId: normalizeDriveFolderId(driveRootFolderId),
     geminiApiKey: geminiApiKey.trim(),
@@ -343,7 +343,7 @@ export const GoogleSetupModal: React.FC<GoogleSetupModalProps> = ({
                 type="text"
                 value={shopName}
                 onChange={(e) => setShopName(e.target.value)}
-                placeholder="MacRenew"
+                placeholder="Đình Phong Apple"
                 className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs"
               />
             </div>

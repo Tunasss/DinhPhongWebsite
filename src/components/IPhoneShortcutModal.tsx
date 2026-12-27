@@ -105,7 +105,7 @@ export const IPhoneShortcutModal: React.FC<IPhoneShortcutModalProps> = ({
               <div className="w-full h-full bg-slate-950 rounded-[14px] flex items-center justify-center overflow-hidden p-1 shadow-inner">
                 <img
                   src="/dp-logo.png"
-                  alt="MacRenew"
+                  alt="Đình Phong Store"
                   className="w-full h-full object-contain"
                 />
               </div>
@@ -116,7 +116,7 @@ export const IPhoneShortcutModal: React.FC<IPhoneShortcutModalProps> = ({
                 <span>Phím tắt Màn hình chính iPhone</span>
               </div>
               <h2 className="text-base sm:text-lg font-black tracking-tight leading-snug">
-                Cài Đặt App MacRenew
+                Cài Đặt App Đình Phong Apple
               </h2>
               <p className="text-xs text-slate-300 font-normal">
                 Mở 1 chạm như App Store • Không tốn dung lượng máy
@@ -204,7 +204,7 @@ export const IPhoneShortcutModal: React.FC<IPhoneShortcutModalProps> = ({
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                  Nhấn nút <b>&quot;Thêm&quot;</b> ở góc trên bên phải màn hình. Biểu tượng <b>MacRenew</b> sẽ xuất hiện ngay trên màn hình chính iPhone của bạn!
+                  Nhấn nút <b>&quot;Thêm&quot;</b> ở góc trên bên phải màn hình. Biểu tượng <b>Đình Phong Apple</b> sẽ xuất hiện ngay trên màn hình chính iPhone của bạn!
                 </p>
               </div>
             </div>

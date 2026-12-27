@@ -20,7 +20,7 @@ interface LoginScreenProps {
 
 export const LoginScreen: React.FC<LoginScreenProps> = ({
   onLoginSuccess,
-  shopName = 'MacRenew',
+  shopName = 'Đình Phong Apple',
 }) => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -125,7 +125,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               <div className="w-full h-full bg-slate-950 rounded-[14px] flex items-center justify-center overflow-hidden p-1 shadow-inner">
                 <img
                   src="/dp-logo.png"
-                  alt="MacRenew"
+                  alt="Đình Phong Store"
                   className="w-full h-full object-contain"
                   onError={(e) => {
                     (e.target as HTMLElement).style.display = 'none';
@@ -221,18 +221,18 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             </div>
           </form>
 
-          {/* Ghi chú sản phẩm độc quyền của MacRenew */}
+          {/* Ghi chú sản phẩm độc quyền của Đình Phong Store */}
           <div className="login-stagger mt-6 pt-4 border-t border-slate-800/80 text-center">
             <p className="text-[11px] text-slate-400 flex items-center justify-center gap-1.5 font-medium tracking-wide">
               <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
-              Sản phẩm độc quyền của MacRenew
+              Sản phẩm độc quyền của Đình Phong Store
             </p>
           </div>
         </div>
 
         {/* Footer info */}
         <div className="text-center text-[11px] text-slate-500">
-          MacRenew Management System • Powered by GSAP &amp; React
+          Đình Phong Apple Management System • Powered by GSAP &amp; React
         </div>
       </div>
     </div>

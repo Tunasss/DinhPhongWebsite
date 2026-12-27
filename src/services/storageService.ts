@@ -43,7 +43,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   geminiApiKey: getActiveGeminiApiKey(),
   organizeByCategory: true, // MẶC ĐỊNH LUÔN GOM NHÓM THEO DÒNG MÁY
   showImportPrice: true,
-  shopName: 'MacRenew',
+  shopName: 'Đình Phong Apple',
 };
 
 /**
@@ -134,8 +134,8 @@ export function loadSettings(): AppSettings {
       }
       const rawShopName = typeof parsed.shopName === 'string' ? parsed.shopName.trim() : '';
       const migratedShopName =
-        !rawShopName || /đình\s*phong|dinh\s*phong/i.test(rawShopName)
-          ? 'MacRenew'
+        !rawShopName || /mac\s*renew/i.test(rawShopName)
+          ? 'Đình Phong Apple'
           : rawShopName;
       const resolvedSettings: AppSettings = {
         ...DEFAULT_SETTINGS,
@@ -172,8 +172,8 @@ export function loadSettings(): AppSettings {
     }
     const rawShopName = typeof parsed.shopName === 'string' ? parsed.shopName.trim() : '';
     const migratedShopName =
-      !rawShopName || /đình\s*phong|dinh\s*phong/i.test(rawShopName)
-        ? 'MacRenew'
+      !rawShopName || /mac\s*renew/i.test(rawShopName)
+        ? 'Đình Phong Apple'
         : rawShopName;
     const settings: AppSettings = {
       ...DEFAULT_SETTINGS,
@@ -794,7 +794,7 @@ export function exportDevicesToCsv(devices: AppleDevice[]): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `MacRenew_DuLieuTho_KhoMay_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `DinhPhong_DuLieuTho_KhoMay_${new Date().toISOString().slice(0, 10)}.csv`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
